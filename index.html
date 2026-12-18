@@ -89,6 +89,20 @@
   .stay { font-size: .84rem; color: var(--ink-soft); padding: 8px 8px 0; border-top: 1px dashed var(--rule); margin-top: 6px; }
   .is-new { animation: flash 1.6s ease; }
   .day.is-new { animation: slidein .6s ease, flash 1.6s ease; }
+  /* 留言框（只存在訪客自己的瀏覽器） */
+  #guestbook { max-width: 1320px; margin: 0 auto 36px; padding: 22px 26px; background: var(--paper); border-radius: 16px; box-shadow: var(--shadow); border-top: 5px solid var(--sea); }
+  #guestbook h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 1.3rem; }
+  .gb-note { margin: 0 0 12px; font-size: .85rem; }
+  #gb-form { display: flex; gap: 10px; flex-wrap: wrap; }
+  #gb-text { flex: 1 1 260px; font: inherit; padding: 9px 16px; border: 1px solid var(--rule); border-radius: 999px; background: var(--bg); }
+  #gb-text:focus { outline: 2px solid var(--sea); outline-offset: 1px; }
+  #gb-form button { margin: 0; }
+  #gb-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+  #gb-list li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; background: var(--wash); border-radius: 10px; padding: 8px 14px; }
+  #gb-list time { font-size: .78rem; color: var(--ink-soft); white-space: nowrap; }
+  #gb-list .del { background: none; box-shadow: none; color: var(--ink-soft); padding: 0 4px; margin: 0; font-size: .8rem; }
+  #gb-list .del:hover { color: var(--red); background: none; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   footer { font-size: .8rem; color: var(--ink-soft); padding: 22px 32px 30px; border-top: 1px solid var(--rule); background: var(--paper); text-align: center; line-height: 1.9; }
   footer a { color: var(--ink-soft); }
   .credits { display: block; font-size: .75rem; }
@@ -110,6 +124,7 @@
     .rate { text-align: left; }
     .gallery { grid-template-columns: 1fr; padding: 0 16px; } .gallery img { height: 170px; }
     main { grid-template-columns: 1fr; padding: 0 16px; }
+    #guestbook { margin-left: 16px; margin-right: 16px; }
     #mapwrap { position: static; max-height: none; }
     footer { padding-left: 16px; padding-right: 16px; }
   }
@@ -157,6 +172,16 @@
     <div id="days"></div>
   </aside>
 </main>
+<section id="guestbook" aria-labelledby="gb-title">
+  <h2 id="gb-title">留一句旅行建議</h2>
+  <p class="muted gb-note">留言只會存在你自己這台裝置的瀏覽器裡，其他人看不到，我也收不到；清除瀏覽器資料後就會消失。</p>
+  <form id="gb-form">
+    <label for="gb-text" class="visually-hidden">你的旅行建議</label>
+    <input id="gb-text" type="text" maxlength="140" placeholder="例如：牛島的花生冰淇淋一定要吃！" autocomplete="off" required>
+    <button type="submit">留下建議</button>
+  </form>
+  <ul id="gb-list" aria-live="polite"></ul>
+</section>
 <footer>
   地圖連結 <a href="https://developers.google.com/maps/documentation/urls/get-started">Google Maps URLs</a>（不需要金鑰）·
   天氣 <a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）·
@@ -481,6 +506,43 @@ fetch("https://api.frankfurter.dev/v2/rates?base=TWD&quotes=JPY,KRW")
   .catch(() => { rateNote = "今天的匯率查不到（離線也沒關係）"; renderRate(); });
 
 loadOnce();
+
+// ---------- 留言框：只存在訪客自己的瀏覽器（localStorage），不送到任何伺服器 ----------
+(function guestbook() {
+  const KEY = "trip-site-guestbook";
+  const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
+  const save = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch { return false; } };
+  const list = $("gb-list");
+  function draw() {
+    list.replaceChildren();
+    for (const [i, m] of read().entries()) {
+      const li = document.createElement("li");
+      const text = document.createElement("span");
+      text.textContent = m.text;                     // 用 textContent，不把留言當 HTML
+      const meta = document.createElement("span");
+      const when = document.createElement("time");
+      when.textContent = new Date(m.at).toLocaleString("zh-TW", { dateStyle: "short", timeStyle: "short" });
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "del"; del.textContent = "刪除"; del.setAttribute("aria-label", "刪除這則留言");
+      del.onclick = () => { const a = read(); a.splice(i, 1); save(a); draw(); };
+      meta.append(when, " ", del);
+      li.append(text, meta);
+      list.append(li);
+    }
+  }
+  $("gb-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = $("gb-text");
+    const text = input.value.trim().slice(0, 140);
+    if (!text) return;
+    const a = read();
+    a.unshift({ text, at: new Date().toISOString() });
+    if (!save(a.slice(0, 50))) { toast("這個瀏覽器不能儲存留言（可能是無痕模式）"); return; }
+    input.value = "";
+    draw();
+  });
+  draw();
+})();
 </script>
 </body>
 </html>
