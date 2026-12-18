@@ -38,12 +38,21 @@
   .rate { font-size: .78rem; margin-top: 8px; text-align: right; opacity: .9; }
 
   /* 照片牆 */
-  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 1320px; margin: -28px auto 0; padding: 0 32px; position: relative; z-index: 2; }
-  .gallery figure { margin: 0; background: var(--paper); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
-  .gallery img { display: block; width: 100%; height: 190px; object-fit: cover; background: var(--wash); transition: transform .6s ease; }
-  .gallery figure:hover img { transform: scale(1.04); }
+  .gallery-wrap { max-width: 1320px; margin: -28px auto 0; padding: 0 32px; position: relative; z-index: 2; }
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; transition: opacity .5s ease; }
+  .gallery.fading { opacity: 0; }
+  .gallery a { display: block; color: inherit; border: 0; background: var(--paper); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+  .gallery a:hover, .gallery a:focus { color: inherit; outline: 3px solid var(--citrus); outline-offset: 2px; }
+  .gallery figure { margin: 0; }
+  .gallery img { display: block; width: 100%; height: 190px; object-fit: cover; background: linear-gradient(135deg, #cfe3e1, #eef3f2); transition: transform .6s ease; }
+  .gallery a:hover img { transform: scale(1.04); }
   .gallery figcaption { padding: 10px 16px 12px; font-weight: 600; }
   .gallery figcaption small { display: block; font-weight: 400; color: var(--ink-soft); font-size: .8rem; }
+  .gallery .go { float: right; font-size: .78rem; font-weight: 600; color: var(--sea); }
+  .gallery-nav { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; font-size: .85rem; }
+  button.ghost { background: var(--paper); color: var(--sea); box-shadow: none; border: 1px solid var(--rule); padding: 4px 14px; margin: 0; }
+  button.ghost:hover, button.ghost:focus { background: var(--sea); color: #fff; }
+  .day.spotlight { outline: 3px solid var(--citrus); outline-offset: 2px; }
 
   #banner { display: none; max-width: 1320px; margin: 18px auto 0; padding: 12px 20px; border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
   #banner.show { display: block; animation: drop .35s ease; }
@@ -122,7 +131,7 @@
   @media (max-width: 1000px) {
     header { grid-template-columns: 1fr; padding: 32px 20px 28px; min-height: 300px; } h1 { font-size: 2rem; }
     .rate { text-align: left; }
-    .gallery { grid-template-columns: 1fr; padding: 0 16px; } .gallery img { height: 170px; }
+    .gallery-wrap { padding: 0 16px; } .gallery { grid-template-columns: 1fr; } .gallery img { height: 170px; }
     main { grid-template-columns: 1fr; padding: 0 16px; }
     #guestbook { margin-left: 16px; margin-right: 16px; }
     #mapwrap { position: static; max-height: none; }
@@ -142,19 +151,14 @@
     <div class="rate" id="rate"></div>
   </div>
 </header>
-<section class="gallery" aria-label="濟州風景照片">
-  <figure>
-    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Hamdeok_Beach.jpg?width=900" alt="咸德海水浴場的玉綠色海水和白沙灘" loading="lazy" onerror="this.closest('figure').hidden = true">
-    <figcaption>咸德海水浴場<small>第 2 天・玉綠色的淺海</small></figcaption>
-  </figure>
-  <figure>
-    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Jeongbang_1_Jeju_Island_%EC%A0%9C%EC%A3%BC%EB%8F%84.jpg?width=900" alt="正房瀑布直接落入海中" loading="lazy" onerror="this.closest('figure').hidden = true">
-    <figcaption>正房瀑布<small>第 8 天・直接落進大海的瀑布</small></figcaption>
-  </figure>
-  <figure>
-    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Udo%2C_Jeju_Province%2C_South_Korea_07.jpg?width=900" alt="牛島的海岸風景" loading="lazy" onerror="this.closest('figure').hidden = true">
-    <figcaption>牛島<small>第 4 天・偶來 1-1 號環島</small></figcaption>
-  </figure>
+<section class="gallery-wrap" aria-label="每天的代表景點照片（每分鐘換一組）">
+  <div class="gallery" id="gallery" aria-live="polite"></div>
+  <div class="gallery-nav">
+    <button type="button" class="ghost" id="gal-prev" aria-label="上一組照片">‹</button>
+    <span id="gal-pos" class="muted"></span>
+    <button type="button" class="ghost" id="gal-next" aria-label="下一組照片">›</button>
+    <button type="button" class="ghost" id="gal-pause" aria-pressed="false">暫停輪播</button>
+  </div>
 </section>
 <section id="banner" aria-live="polite"></section>
 <main>
@@ -187,10 +191,21 @@
   天氣 <a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）·
   景點介紹 <a href="https://en.wikivoyage.org/">Wikivoyage</a>（CC BY-SA 4.0）·
   匯率 <a href="https://frankfurter.dev/">Frankfurter</a>
-  <span class="credits">照片（Wikimedia Commons）：
-    牛島 <a href="https://commons.wikimedia.org/wiki/File:Udo,_Jeju_Province,_South_Korea_02.jpg">02</a>、<a href="https://commons.wikimedia.org/wiki/File:Udo,_Jeju_Province,_South_Korea_07.jpg">07</a>：제주영상문화산업진흥원（KOGL Type 1）·
-    咸德海水浴場：<a href="https://commons.wikimedia.org/wiki/File:Hamdeok_Beach.jpg">Hong Da Hyeon</a>（CC0）·
-    正房瀑布：<a href="https://commons.wikimedia.org/wiki/File:Jeongbang_1_Jeju_Island_%EC%A0%9C%EC%A3%BC%EB%8F%84.jpg">Justin De La Ornellas</a>（<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>）</span>
+  <span class="credits">照片皆來自 Wikimedia Commons，網頁上有裁切縮放；點作者名可看原圖說明頁：
+    頁首與第 4 天牛島 <a href="https://commons.wikimedia.org/wiki/File:Udo,_Jeju_Province,_South_Korea_02.jpg">02</a>、<a href="https://commons.wikimedia.org/wiki/File:Udo,_Jeju_Province,_South_Korea_07.jpg">07</a>：제주영상문화산업진흥원（KOGL Type 1）·
+    第 1 天三姓穴：<a href="https://commons.wikimedia.org/wiki/File:Jeju_-_Samseonghyeol_three_holes.jpg">J. Patrick Fischer</a>（<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>）·
+    第 2 天咸德海水浴場：<a href="https://commons.wikimedia.org/wiki/File:Hamdeok_Beach.jpg">Hong Da Hyeon</a>（CC0）·
+    第 3 天城山日出峰：<a href="https://commons.wikimedia.org/wiki/File:Sunrise_with_Seongsan_Ilchulbong.jpg">Sukkim1996</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>）·
+    第 5 天涉地可支：<a href="https://commons.wikimedia.org/wiki/File:Seopjikoji.jpg">Lcarrion88</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>）·
+    第 6 天外石岩：<a href="https://commons.wikimedia.org/wiki/File:Oedolgae_jeju_korea_4.jpg">Sgroey</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>）·
+    第 7 天靈室路線：<a href="https://commons.wikimedia.org/wiki/File:Wooden_staircase_along_Yeongsil_Trail_with_the_mountains_of_Hallasan_Park_Jeju_Island_South_Korea.jpg">Basile Morin</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>）·
+    第 8 天正房瀑布：<a href="https://commons.wikimedia.org/wiki/File:Jeongbang_1_Jeju_Island_%EC%A0%9C%EC%A3%BC%EB%8F%84.jpg">Justin De La Ornellas</a>（<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>）·
+    第 9 天大浦柱狀節理帶：<a href="https://commons.wikimedia.org/wiki/File:Daepo_Jusangjeolli_Cliff_01.jpg">Bernard Gagnon</a>（CC0）·
+    第 10 天龍頭海岸：<a href="https://commons.wikimedia.org/wiki/File:Yongmeori_Coast.jpg">Bernard Gagnon</a>（CC0）·
+    第 11 天飛揚島：<a href="https://commons.wikimedia.org/wiki/File:%EC%A0%9C%EC%A3%BC%EB%8F%84_%EB%B9%84%EC%96%91%EB%8F%84_220130.jpg">베르니사주</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）·
+    第 12 天新昌風車海岸路：<a href="https://commons.wikimedia.org/wiki/File:Sinchang_Windmill_Coastal_Road_01.jpg">Grapesurgeon</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>）·
+    第 13 天郭支海水浴場：<a href="https://commons.wikimedia.org/wiki/File:Gwakji_Beach_in_Jeju_Island,_2022.jpg">Jeong seolah</a>（CC0）·
+    第 14 天龍頭岩：<a href="https://commons.wikimedia.org/wiki/File:Yongduam_01.JPG">Abasaa</a>（公有領域）</span>
 </footer>
 <div id="toast" aria-live="polite"></div>
 <script src="voyage-zh.js"></script>
@@ -328,7 +343,7 @@ function render(prev) {
     const colour = DAY_COLOURS[(n - 1) % DAY_COLOURS.length];
     const walk = items.reduce((s, it) => s + Number(it.walk_km || 0), 0);
     const dayNew = prev && !prevDays.has(n);
-    html += `<div class="day${dayNew ? " is-new" : ""}" style="--c:${colour}" data-day="${n}">
+    html += `<div class="day${dayNew ? " is-new" : ""}" style="--c:${colour}" data-day="${n}" id="day-${n}">
       <div class="day-head"><span>第 ${n} 天 · ${md(date)} · ${esc(d.base || "")}</span><span class="meta">走路 ${walk.toFixed(1)} 公里</span></div>
       ${d.weather_risk ? `<div class="risk">⚠ ${esc(d.weather_risk)}</div>` : ""}
       <div class="wx" id="wx-${n}"></div>`;
@@ -506,6 +521,78 @@ fetch("https://api.frankfurter.dev/v2/rates?base=TWD&quotes=JPY,KRW")
   .catch(() => { rateNote = "今天的匯率查不到（離線也沒關係）"; renderRate(); });
 
 loadOnce();
+
+// ---------- 每天的代表景點照片：一次 3 張，每分鐘換下一組；點照片跳到那天的行程 ----------
+// 照片都來自 Wikimedia Commons，作者和授權寫在頁尾。match 是用來找那天代表行程的關鍵字。
+const CF = (file) => `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=900`;
+const DAY_PHOTOS = [
+  { day: 1, place: "三姓穴", alt: "三姓穴的三個洞穴", file: "Jeju_-_Samseonghyeol_three_holes.jpg", match: "三姓穴" },
+  { day: 2, place: "咸德海水浴場", alt: "咸德海水浴場的玉綠色海水和白沙灘", file: "Hamdeok_Beach.jpg", match: "咸德" },
+  { day: 3, place: "城山日出峰", alt: "城山日出峰的日出", file: "Sunrise_with_Seongsan_Ilchulbong.jpg", match: "日出峰" },
+  { day: 4, place: "牛島", alt: "牛島的海岸風景", file: "Udo%2C_Jeju_Province%2C_South_Korea_07.jpg", match: "1-1號" },
+  { day: 5, place: "涉地可支", alt: "涉地可支的海岸", file: "Seopjikoji.jpg", match: "涉地可支" },
+  { day: 6, place: "外石岩", alt: "海中矗立的外石岩", file: "Oedolgae_jeju_korea_4.jpg", match: "外石岩" },
+  { day: 7, place: "漢拏山靈室路線", alt: "靈室路線上的木階梯和漢拏山山景", file: "Wooden_staircase_along_Yeongsil_Trail_with_the_mountains_of_Hallasan_Park_Jeju_Island_South_Korea.jpg", match: "靈室路線" },
+  { day: 8, place: "正房瀑布", alt: "直接落入海中的正房瀑布", file: "Jeongbang_1_Jeju_Island_%EC%A0%9C%EC%A3%BC%EB%8F%84.jpg", match: "正房" },
+  { day: 9, place: "大浦柱狀節理帶", alt: "大浦柱狀節理的海岸岩壁", file: "Daepo_Jusangjeolli_Cliff_01.jpg", match: "柱狀節理" },
+  { day: 10, place: "龍頭海岸", alt: "從山房山俯瞰龍頭海岸", file: "Yongmeori_Coast.jpg", match: "山房山與龍頭" },
+  { day: 11, place: "挾才的飛揚島", alt: "挾才海邊看出去的飛揚島", file: "%EC%A0%9C%EC%A3%BC%EB%8F%84_%EB%B9%84%EC%96%91%EB%8F%84_220130.jpg", match: "挾才海水浴場" },
+  { day: 12, place: "新昌風車海岸路", alt: "新昌海岸的風力發電風車", file: "Sinchang_Windmill_Coastal_Road_01.jpg", match: "新昌" },
+  { day: 13, place: "郭支海水浴場", alt: "郭支海水浴場的沙灘和海", file: "Gwakji_Beach_in_Jeju_Island,_2022.jpg", match: "漢潭" },
+  { day: 14, place: "龍頭岩", alt: "濟州市海邊的龍頭岩", file: "Yongduam_01.JPG", match: null },
+];
+
+function goToDay(p) {
+  const card = document.getElementById(`day-${p.day}`);
+  if (!card) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  card.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  card.classList.add("spotlight");
+  setTimeout(() => card.classList.remove("spotlight"), 2500);
+  // 順便在左邊的介紹框打開那天的代表行程
+  const day = trip && (trip.days || []).find((d) => d.day === p.day);
+  const it = day && p.match && (day.items || []).find((x) => x.kind !== "transit" && x.name.includes(p.match));
+  if (it) select(itemKey(p.day, it));
+}
+
+(function carousel() {
+  const PER = 3, EVERY_MS = 60 * 1000;
+  let start = 0, paused = false, timer = null;
+  const box = $("gallery");
+  function show(i) {
+    start = (i + DAY_PHOTOS.length) % DAY_PHOTOS.length;
+    const shown = Array.from({ length: PER }, (_, k) => DAY_PHOTOS[(start + k) % DAY_PHOTOS.length]);
+    box.replaceChildren(...shown.map((p) => {
+      const a = document.createElement("a");
+      a.href = `#day-${p.day}`;
+      a.title = `看第 ${p.day} 天的行程`;
+      a.innerHTML = `<figure><img src="${CF(p.file)}" alt="${esc(p.alt)}" loading="lazy">
+        <figcaption>${esc(p.place)}<span class="go">看第 ${p.day} 天行程 →</span><small>第 ${p.day} 天</small></figcaption></figure>`;
+      a.querySelector("img").onerror = (e) => { e.target.style.visibility = "hidden"; };
+      a.onclick = (e) => { e.preventDefault(); history.replaceState(null, "", `#day-${p.day}`); goToDay(p); };
+      return a;
+    }));
+    const days = shown.map((p) => p.day);
+    $("gal-pos").textContent = `第 ${days.join("、")} 天 · 共 ${DAY_PHOTOS.length} 天`;
+  }
+  function step(delta) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { show(start + delta); return; }
+    box.classList.add("fading");
+    setTimeout(() => { show(start + delta); box.classList.remove("fading"); }, 500);
+  }
+  function restart() { clearInterval(timer); if (!paused) timer = setInterval(() => step(PER), EVERY_MS); }
+  $("gal-prev").onclick = () => { step(-PER); restart(); };
+  $("gal-next").onclick = () => { step(PER); restart(); };
+  $("gal-pause").onclick = (e) => {
+    paused = !paused;
+    e.target.textContent = paused ? "繼續輪播" : "暫停輪播";
+    e.target.setAttribute("aria-pressed", String(paused));
+    restart();
+  };
+  show(0);
+  restart();
+})();
 
 // ---------- 留言框：只存在訪客自己的瀏覽器（localStorage），不送到任何伺服器 ----------
 (function guestbook() {
