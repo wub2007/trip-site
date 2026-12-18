@@ -24,7 +24,7 @@
   header { position: relative; min-height: 360px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end;
            padding: 48px 48px 36px; color: #fff;
            background: linear-gradient(100deg, rgba(8, 60, 66, .82) 0%, rgba(8, 60, 66, .45) 45%, rgba(8, 60, 66, .05) 75%),
-                       url("https://commons.wikimedia.org/wiki/Special:FilePath/Udo%2C_Jeju_Province%2C_South_Korea_02.jpg?width=1920") center 60% / cover no-repeat,
+                       url("photos/p0.jpg") center 60% / cover no-repeat,
                        linear-gradient(135deg, #0b6e75, #5aa9a4); }
   header a { color: #fff; }
   .eyebrow { font-size: .8rem; font-weight: 700; letter-spacing: .22em; color: #ffd9b8; margin-bottom: 10px; }
@@ -524,7 +524,8 @@ loadOnce();
 
 // ---------- 每天的代表景點照片：一次 3 張，每分鐘換下一組；點照片跳到那天的行程 ----------
 // 照片都來自 Wikimedia Commons，作者和授權寫在頁尾。match 是用來找那天代表行程的關鍵字。
-const CF = (file) => `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=900`;
+// 照片已下載到 photos/（p0 是頁首，p1–p14 是第 1–14 天），原始檔名留在 file 欄位方便對照出處。
+const CF = (day) => `photos/p${day}.jpg`;
 const DAY_PHOTOS = [
   { day: 1, place: "三姓穴", alt: "三姓穴的三個洞穴", file: "Jeju_-_Samseonghyeol_three_holes.jpg", match: "三姓穴" },
   { day: 2, place: "咸德海水浴場", alt: "咸德海水浴場的玉綠色海水和白沙灘", file: "Hamdeok_Beach.jpg", match: "咸德" },
@@ -566,7 +567,7 @@ function goToDay(p) {
       const a = document.createElement("a");
       a.href = `#day-${p.day}`;
       a.title = `看第 ${p.day} 天的行程`;
-      a.innerHTML = `<figure><img src="${CF(p.file)}" alt="${esc(p.alt)}" loading="lazy">
+      a.innerHTML = `<figure><img src="${CF(p.day)}" alt="${esc(p.alt)}" loading="lazy">
         <figcaption>${esc(p.place)}<span class="go">看第 ${p.day} 天行程 →</span><small>第 ${p.day} 天</small></figcaption></figure>`;
       a.querySelector("img").onerror = (e) => { e.target.style.visibility = "hidden"; };
       a.onclick = (e) => { e.preventDefault(); history.replaceState(null, "", `#day-${p.day}`); goToDay(p); };
