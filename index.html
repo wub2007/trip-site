@@ -5,67 +5,95 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>我的兩週旅行</title>
 <style>
+  /* 淺色旅遊雜誌風：米白底、海藍綠主色、濟州柑橘色點綴、大張照片、圓角白卡片。 */
   :root {
-    --ink: #22262a; --ink-soft: #4a5259; --paper: #ffffff; --wash: #f4f5f6; --rule: #d5d9dd;
-    --green: #008055; --blue: #0068b0; --yellow: #ffd100; --amber: #ff9e0a; --red: #b8001d;
-    --font: "Atkinson Hyperlegible Next", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --ink: #1d2a30; --ink-soft: #5b6a71; --paper: #ffffff; --bg: #f6f3ec; --wash: #eef3f2; --rule: #dde3e1;
+    --sea: #0b6e75; --sea-dark: #08545a; --citrus: #e8772e; --green: #2f8a5b; --blue: #0b6e75;
+    --yellow: #ffd76a; --amber: #e8a13a; --red: #c0392b;
+    --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, system-ui, sans-serif;
+    --serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+    --shadow: 0 6px 24px rgba(20, 40, 45, .08);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; }
-  body { font-family: var(--font); color: var(--ink); background: var(--paper); display: grid;
-         grid-template-rows: auto auto 1fr auto; font-size: 15px; line-height: 1.45; }
-  header { display: grid; grid-template-columns: 1fr minmax(320px, 460px); gap: 16px; align-items: center;
-           padding: 12px 20px; border-bottom: 1px solid var(--rule); }
-  h1 { margin: 0; font-size: 1.6rem; }
-  .sub { color: var(--ink-soft); margin-top: 2px; }
-  .budget-label { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); font-size: 15px; line-height: 1.6; }
+  a { color: var(--sea); text-decoration: none; border-bottom: 1px solid rgba(11, 110, 117, .35); }
+  a:hover, a:focus { color: var(--citrus); border-bottom-color: var(--citrus); }
+
+  /* 大張首圖 */
+  header { position: relative; min-height: 360px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end;
+           padding: 48px 48px 36px; color: #fff;
+           background: linear-gradient(100deg, rgba(8, 60, 66, .82) 0%, rgba(8, 60, 66, .45) 45%, rgba(8, 60, 66, .05) 75%),
+                       url("https://commons.wikimedia.org/wiki/Special:FilePath/Udo%2C_Jeju_Province%2C_South_Korea_02.jpg?width=1920") center 60% / cover no-repeat,
+                       linear-gradient(135deg, #0b6e75, #5aa9a4); }
+  header a { color: #fff; }
+  .eyebrow { font-size: .8rem; font-weight: 700; letter-spacing: .22em; color: #ffd9b8; margin-bottom: 10px; }
+  h1 { margin: 0; font-family: var(--serif); font-size: 2.9rem; font-weight: 700; line-height: 1.15; text-shadow: 0 2px 16px rgba(0,0,0,.25); }
+  .sub { margin-top: 10px; font-size: 1rem; opacity: .92; }
+  .budget-label { background: rgba(255, 255, 255, .95); color: var(--ink); border-radius: 14px; padding: 14px 20px; box-shadow: var(--shadow); font-weight: 700; font-size: 1.6rem; }
+  .budget-label > span { display: grid; }
+  .budget-label > span::before { content: "整趟總花費"; font-size: .78rem; font-weight: 600; color: var(--ink-soft); letter-spacing: .1em; }
   .budget-label .cap { font-weight: 400; color: var(--ink-soft); }
-  .meter { height: 14px; background: var(--wash); border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; margin: 6px 0 4px; }
-  .meter > div { height: 100%; width: 0; background: var(--green); transition: width .6s ease, background-color .4s; }
-  .meter.warn > div { background: var(--amber); }
-  .meter.over > div { background: var(--red); }
-  .rate { font-size: .85rem; color: var(--ink-soft); }
-  #banner { display: none; margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--rule); }
+  .meter { display: none; }
+  .rate { font-size: .78rem; margin-top: 8px; text-align: right; opacity: .9; }
+
+  /* 照片牆 */
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 1320px; margin: -28px auto 0; padding: 0 32px; position: relative; z-index: 2; }
+  .gallery figure { margin: 0; background: var(--paper); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+  .gallery img { display: block; width: 100%; height: 190px; object-fit: cover; background: var(--wash); transition: transform .6s ease; }
+  .gallery figure:hover img { transform: scale(1.04); }
+  .gallery figcaption { padding: 10px 16px 12px; font-weight: 600; }
+  .gallery figcaption small { display: block; font-weight: 400; color: var(--ink-soft); font-size: .8rem; }
+
+  #banner { display: none; max-width: 1320px; margin: 18px auto 0; padding: 12px 20px; border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
   #banner.show { display: block; animation: drop .35s ease; }
-  #banner.blocked { background: #fbe9ec; border-left: 6px solid var(--red); }
-  #banner.unreadable { background: #fff6e0; border-left: 6px solid var(--amber); }
+  #banner.blocked { border-left: 6px solid var(--red); }
+  #banner.unreadable { border-left: 6px solid var(--amber); }
   #banner h2 { margin: 0 0 4px; font-size: 1.1rem; }
   #banner.blocked h2 { color: var(--red); }
   #banner ul { margin: 0; padding-left: 1.2em; }
-  #banner .close { float: right; font: inherit; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
-  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); min-height: 0; }
-  main > * { min-height: 0; }
-  #mapwrap { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-  #map { min-height: 280px; overflow: auto; padding: 12px 20px; }
-  #map h4 { margin: 12px 0 4px; }
-  #map ol { margin: 0; padding-left: 1.4em; }
-  #map li { padding: 2px 0; }
-  #map li.leg-new { animation: flash 1.2s ease 2; }
-  .mymaps { padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-  #detail { border-top: 1px solid var(--rule); padding: 10px 16px; height: 172px; overflow: auto; font-size: .92rem; }
-  #detail h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  #banner .close { float: right; font: inherit; border: 1px solid var(--rule); background: var(--paper); border-radius: 999px; padding: 2px 12px; cursor: pointer; }
+
+  /* 主內容：左邊地圖與介紹（跟著捲動），右邊每天的行程 */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 1.1fr); gap: 28px; max-width: 1320px; margin: 32px auto; padding: 0 32px; align-items: start; }
+  #mapwrap { position: sticky; top: 20px; display: grid; gap: 18px; max-height: calc(100vh - 40px); grid-template-rows: auto minmax(0, 1fr); }
+  #detail { order: -1; background: var(--paper); border-radius: 16px; box-shadow: var(--shadow); padding: 20px 22px; max-height: 44vh; overflow: auto; font-size: .94rem; border-top: 5px solid var(--citrus); }
+  #detail h3 { margin: 0 0 6px; font-family: var(--serif); font-size: 1.25rem; }
   #detail .muted, .muted { color: var(--ink-soft); }
-  #timeline { overflow-y: auto; padding: 12px 16px; border-left: 1px solid var(--rule); background: var(--wash); }
-  .legend { font-size: .85rem; color: var(--ink-soft); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
-  .legend ol { margin: 4px 0 0; padding-left: 1.3em; }
-  .day { background: var(--paper); border: 1px solid var(--rule); border-left: 6px solid var(--c, var(--blue)); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
-  .day.empty { border-style: dashed; border-left-width: 1px; background: transparent; color: var(--ink-soft); }
-  .day-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-weight: 700; }
-  .day-head .meta { font-weight: 400; font-size: .85rem; color: var(--ink-soft); white-space: nowrap; }
+  #map { background: var(--paper); border-radius: 16px; box-shadow: var(--shadow); padding: 20px 22px; overflow: auto; min-height: 0; }
+  #map h4 { margin: 18px 0 6px; font-size: .95rem; color: var(--sea); }
+  #map ol { margin: 0; padding-left: 1.4em; }
+  #map li { padding: 3px 0; }
+  #map li::marker { color: var(--citrus); font-weight: 700; }
+  #map li.leg-new { animation: flash 1.2s ease 2; }
+  .mymaps { padding-bottom: 14px; border-bottom: 1px dashed var(--rule); }
+  .mymaps strong { display: block; font-family: var(--serif); font-size: 1.1rem; margin-bottom: 8px; }
+  button { font: inherit; font-weight: 600; font-size: .9rem; background: var(--sea); color: #fff; border: 0; border-radius: 999px;
+           padding: 9px 20px; cursor: pointer; margin-bottom: 8px; box-shadow: 0 3px 10px rgba(11, 110, 117, .25); }
+  button:hover, button:focus { background: var(--citrus); outline: none; }
+  code { background: var(--wash); padding: 0 5px; border-radius: 4px; }
+  #timeline { min-width: 0; }
+  .legend { display: none; }
+  .day { background: var(--paper); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px 12px; margin-bottom: 18px; position: relative; overflow: hidden; }
+  .day::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c, var(--sea)); }
+  .day.empty { box-shadow: none; border: 1px dashed var(--rule); background: transparent; color: var(--ink-soft); }
+  .day-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-family: var(--serif); font-weight: 700; font-size: 1.15rem; margin-bottom: 6px; }
+  .day-head .meta { font-family: var(--font); font-weight: 400; font-size: .8rem; color: var(--ink-soft); white-space: nowrap; }
   .wx { font-size: .82rem; color: var(--ink-soft); }
-  .risk { font-size: .82rem; color: var(--ink); background: #fff6e0; border-left: 4px solid var(--amber); border-radius: 4px; padding: 2px 8px; margin: 4px 0; }
-  .item { display: grid; grid-template-columns: 92px 1fr auto; gap: 6px; padding: 4px 6px; border-radius: 6px; cursor: pointer; align-items: baseline; }
+  .risk { font-size: .82rem; color: var(--ink); background: #fff4e5; border-left: 4px solid var(--amber); border-radius: 6px; padding: 4px 10px; margin: 6px 0; }
+  .item { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; padding: 7px 8px; border-radius: 10px; cursor: pointer; align-items: baseline; }
   .item:hover, .item:focus { background: var(--wash); outline: none; }
   .item .t { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-  .item .k { display: inline-block; font-size: .75rem; padding: 0 6px; border-radius: 10px; background: var(--wash); border: 1px solid var(--rule); margin-right: 4px; }
+  .item .k { display: inline-block; font-size: .72rem; padding: 1px 8px; border-radius: 999px; background: var(--wash); color: var(--sea-dark); margin-right: 6px; }
   .item .c { font-size: .82rem; color: var(--ink-soft); text-align: right; white-space: nowrap; }
-  .stay { font-size: .85rem; color: var(--ink-soft); padding: 2px 6px; }
+  .stay { font-size: .84rem; color: var(--ink-soft); padding: 8px 8px 0; border-top: 1px dashed var(--rule); margin-top: 6px; }
   .is-new { animation: flash 1.6s ease; }
   .day.is-new { animation: slidein .6s ease, flash 1.6s ease; }
-  footer { font-size: .78rem; color: var(--ink-soft); padding: 6px 20px; border-top: 1px solid var(--rule); }
+  footer { font-size: .8rem; color: var(--ink-soft); padding: 22px 32px 30px; border-top: 1px solid var(--rule); background: var(--paper); text-align: center; line-height: 1.9; }
   footer a { color: var(--ink-soft); }
-  #toast { position: fixed; left: 20px; bottom: 44px; z-index: 1000; display: grid; gap: 8px; }
-  .toast { background: var(--ink); color: var(--paper); padding: 10px 14px; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.25); animation: rise .3s ease; max-width: 360px; }
+  .credits { display: block; font-size: .75rem; }
+  #toast { position: fixed; left: 20px; bottom: 20px; z-index: 1000; display: grid; gap: 8px; }
+  .toast { background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow); animation: rise .3s ease; max-width: 360px; }
   .toast.ok { background: var(--green); }
   .pulse { animation: pulse 1.2s ease 2; }
   @keyframes flash { 0% { background: var(--yellow); } 100% { background: transparent; } }
@@ -77,12 +105,20 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .is-new { outline: 3px solid var(--yellow); }
   }
-  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } #timeline { border-left: 0; } header { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) {
+    header { grid-template-columns: 1fr; padding: 32px 20px 28px; min-height: 300px; } h1 { font-size: 2rem; }
+    .rate { text-align: left; }
+    .gallery { grid-template-columns: 1fr; padding: 0 16px; } .gallery img { height: 170px; }
+    main { grid-template-columns: 1fr; padding: 0 16px; }
+    #mapwrap { position: static; max-height: none; }
+    footer { padding-left: 16px; padding-right: 16px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div>
+    <div class="eyebrow">JEJU OLLE · 濟州偶來小路旅行計畫</div>
     <h1 id="title">我的兩週旅行</h1>
     <div class="sub" id="dates">正在讀 itinerary.js…</div>
   </div>
@@ -91,6 +127,20 @@
     <div class="rate" id="rate"></div>
   </div>
 </header>
+<section class="gallery" aria-label="濟州風景照片">
+  <figure>
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Hamdeok_Beach.jpg?width=900" alt="咸德海水浴場的玉綠色海水和白沙灘" loading="lazy" onerror="this.closest('figure').hidden = true">
+    <figcaption>咸德海水浴場<small>第 2 天・玉綠色的淺海</small></figcaption>
+  </figure>
+  <figure>
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Jeongbang_1_Jeju_Island_%EC%A0%9C%EC%A3%BC%EB%8F%84.jpg?width=900" alt="正房瀑布直接落入海中" loading="lazy" onerror="this.closest('figure').hidden = true">
+    <figcaption>正房瀑布<small>第 8 天・直接落進大海的瀑布</small></figcaption>
+  </figure>
+  <figure>
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Udo%2C_Jeju_Province%2C_South_Korea_07.jpg?width=900" alt="牛島的海岸風景" loading="lazy" onerror="this.closest('figure').hidden = true">
+    <figcaption>牛島<small>第 4 天・偶來 1-1 號環島</small></figcaption>
+  </figure>
+</section>
 <section id="banner" aria-live="polite"></section>
 <main>
   <div id="mapwrap">
@@ -112,12 +162,17 @@
   天氣 <a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）·
   景點介紹 <a href="https://en.wikivoyage.org/">Wikivoyage</a>（CC BY-SA 4.0）·
   匯率 <a href="https://frankfurter.dev/">Frankfurter</a>
+  <span class="credits">照片（Wikimedia Commons）：
+    牛島 <a href="https://commons.wikimedia.org/wiki/File:Udo,_Jeju_Province,_South_Korea_02.jpg">02</a>、<a href="https://commons.wikimedia.org/wiki/File:Udo,_Jeju_Province,_South_Korea_07.jpg">07</a>：제주영상문화산업진흥원（KOGL Type 1）·
+    咸德海水浴場：<a href="https://commons.wikimedia.org/wiki/File:Hamdeok_Beach.jpg">Hong Da Hyeon</a>（CC0）·
+    正房瀑布：<a href="https://commons.wikimedia.org/wiki/File:Jeongbang_1_Jeju_Island_%EC%A0%9C%EC%A3%BC%EB%8F%84.jpg">Justin De La Ornellas</a>（<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>）</span>
 </footer>
 <div id="toast" aria-live="polite"></div>
 <script src="voyage-zh.js"></script>
 <script>
 "use strict";
-const DAY_COLOURS = ["#0068b0", "#008055", "#db6a41", "#7a4fb0", "#b8001d", "#00838f", "#a86b00"];
+// 淺色底上看得清楚、色盲也分得開的每日顏色（Okabe–Ito 色盤）。
+const DAY_COLOURS = ["#0072b2", "#e69f00", "#009e73", "#cc79a7", "#d55e00", "#56b4e9", "#6f6f6f"];
 const KIND = { sight: "景點", food: "吃", transit: "交通", shop: "購物" };
 const WEEK = "日一二三四五六";
 const COUNTRY = { JP: "日本", KR: "韓國" };
